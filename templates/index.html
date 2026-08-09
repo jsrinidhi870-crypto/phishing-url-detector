@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Phishing URL Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: 'Poppins', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #0a0a1a;
+    color: white;
+    padding: 30px;
+    position: relative;
+    overflow: hidden;
+}
+
+.orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.55;
+    z-index: 0;
+    animation: floatOrb 12s ease-in-out infinite;
+}
+.orb1 { width: 400px; height: 400px; background: #7c3aed; top: -100px; left: -100px; animation-delay: 0s; }
+.orb2 { width: 350px; height: 350px; background: #ec4899; bottom: -120px; right: -80px; animation-delay: 3s; }
+.orb3 { width: 300px; height: 300px; background: #3b82f6; top: 40%; right: 10%; animation-delay: 6s; }
+
+@keyframes floatOrb {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(40px, -30px) scale(1.15); }
+}
+
+.header { text-align: center; margin-bottom: 30px; position: relative; z-index: 1; }
+.header .icon {
+    font-size: 46px;
+    display: inline-block;
+    filter: drop-shadow(0 0 20px rgba(167,139,250,0.8));
+    animation: pulseIcon 2.5s ease-in-out infinite;
+}
+@keyframes pulseIcon {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}
+.header h1 {
+    font-size: 36px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #a78bfa, #f472b6, #60a5fa, #a78bfa);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 6s ease infinite;
+    display: inline-block;
+    margin-left: 8px;
+}
+@keyframes shine {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+.header p { color: #a0a0c0; margin-top: 8px; font-size: 14px; letter-spacing: 0.5px; }
+
+.card {
+    position: relative;
+    z-index: 1;
+    background: rgba(20, 20, 40, 0.65);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(167,139,250,0.35);
+    border-radius: 22px;
+    padding: 32px;
+    width: 480px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+}
+
+.input-row { display: flex; gap: 10px; }
+input {
+    flex: 1;
+    padding: 14px 16px;
+    font-size: 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(0,0,0,0.35);
+    color: white;
+    outline: none;
+    transition: 0.25s;
+}
+input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,0.3), 0 0 20px rgba(167,139,250,0.3); }
+input::placeholder { color: #7a7a93; }
+
+button {
+    padding: 14px 26px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(90deg, #7c3aed, #ec4899);
+    background-size: 200% auto;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+    box-shadow: 0 4px 18px rgba(124,58,237,0.45);
+}
+button:hover { background-position: right center; transform: translateY(-2px); box-shadow: 0 8px 26px rgba(236,72,153,0.55); }
+button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+#result {
+    margin-top: 26px;
+    display: none;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.4s ease;
+}
+#result.show { display: block; opacity: 1; transform: translateY(0); }
+
+.verdict-row { display: flex; align-items: center; gap: 18px; }
+.gauge { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+.gauge svg { transform: rotate(-90deg); filter: drop-shadow(0 0 8px rgba(167,139,250,0.4)); }
+.gauge-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 10; }
+.gauge-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease, stroke 0.4s; }
+.gauge-label {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 17px; font-weight: 700;
+}
+
+.verdict-text h2 { font-size: 20px; margin-bottom: 4px; }
+.verdict-text p { font-size: 13px; color: #a0a0c0; }
+
+.badge-safe { color: #4ade80; text-shadow: 0 0 20px rgba(74,222,128,0.5); }
+.badge-warn { color: #fbbf24; text-shadow: 0 0 20px rgba(251,191,36,0.5); }
+.badge-danger { color: #f87171; text-shadow: 0 0 20px rgba(248,113,113,0.5); }
+
+.features { margin-top: 24px; }
+.features-title { font-size: 12px; color: #8f8fb0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+
+.feature-chip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 7px;
+    font-size: 13px;
+    transition: 0.2s;
+}
+.feature-chip:hover { background: rgba(255,255,255,0.08); }
+.feature-chip .fname { color: #d8d8ea; text-transform: capitalize; }
+.feature-chip .fdir { font-weight: 700; font-size: 11px; padding: 4px 11px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+.fdir.phishing { background: rgba(248,113,113,0.15); color: #f87171; }
+.fdir.legitimate { background: rgba(74,222,128,0.15); color: #4ade80; }
+
+.spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.footer-note { margin-top: 22px; font-size: 11px; color: #6f6f8a; text-align: center; max-width: 480px; position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="header">
+    <span class="icon">🎣</span><h1>Phishing URL Detector</h1>
+    <p>AI-POWERED &nbsp;·&nbsp; EXPLAINABLE &nbsp;·&nbsp; INSTANT RESULTS</p>
+</div>
+
+<div class="card">
+    <div class="input-row">
+        <input type="text" id="urlInput" placeholder="Paste a URL, e.g. https://example.com" onkeydown="if(event.key==='Enter') checkUrl()">
+        <button id="checkBtn" onclick="checkUrl()">Check</button>
+    </div>
+
+    <div id="result">
+        <div class="verdict-row">
+            <div class="gauge">
+                <svg width="96" height="96">
+                    <circle class="gauge-bg" cx="48" cy="48" r="40"></circle>
+                    <circle id="gaugeFill" class="gauge-fill" cx="48" cy="48" r="40"
+                        stroke-dasharray="251.2" stroke-dashoffset="251.2"></circle>
+                </svg>
+                <div class="gauge-label" id="gaugeLabel">0%</div>
+            </div>
+            <div class="verdict-text">
+                <h2 id="verdict">—</h2>
+                <p id="subtext">—</p>
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="features-title">Top contributing signals</div>
+            <div id="featureList"></div>
+        </div>
+    </div>
+</div>
+
+<div class="footer-note">
+    WHOIS/SSL signals are simulated for demo purposes — no live network lookups are performed.
+</div>
+
+<script>
+async function checkUrl() {
+    const url = document.getElementById("urlInput").value.trim();
+    if (!url) return;
+
+    const btn = document.getElementById("checkBtn");
+    const original = btn.innerText;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Checking';
+
+    try {
+        const response = await fetch("/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: url })
+        });
+        const data = await response.json();
+        renderResult(data);
+    } catch (err) {
+        alert("Something went wrong. Is the server running?");
+    } finally {
+        btn.disabled = false;
+        btn.innerText = original;
+    }
+}
+
+function renderResult(data) {
+    const result = document.getElementById("result");
+    const verdict = document.getElementById("verdict");
+    const subtext = document.getElementById("subtext");
+    const gaugeFill = document.getElementById("gaugeFill");
+    const gaugeLabel = document.getElementById("gaugeLabel");
+    const featureList = document.getElementById("featureList");
+
+    const pct = Math.round(data.phishing_probability * 100);
+    const circumference = 251.2;
+    const offset = circumference - (pct / 100) * circumference;
+
+    let color, badgeClass, verdictText, subText;
+    if (pct >= 70) {
+        color = "#f87171"; badgeClass = "badge-danger";
+        verdictText = "⚠️ Likely Phishing"; subText = "High risk — avoid entering credentials";
+    } else if (pct >= 30) {
+        color = "#fbbf24"; badgeClass = "badge-warn";
+        verdictText = "⚡ Suspicious"; subText = "Medium risk — proceed with caution";
+    } else {
+        color = "#4ade80"; badgeClass = "badge-safe";
+        verdictText = "✅ Likely Legitimate"; subText = "Low risk";
+    }
+
+    gaugeFill.style.stroke = color;
+    gaugeFill.style.strokeDashoffset = offset;
+    gaugeLabel.innerText = pct + "%";
+    gaugeLabel.style.color = color;
+
+    verdict.innerText = verdictText;
+    verdict.className = badgeClass;
+    subtext.innerText = subText;
+
+    featureList.innerHTML = "";
+    data.top_features.forEach(f => {
+        const chip = document.createElement("div");
+        chip.className = "feature-chip";
+        chip.innerHTML = `<span class="fname">${f.feature.replace(/_/g, " ")}</span><span class="fdir ${f.direction}">${f.direction}</span>`;
+        featureList.appendChild(chip);
+    });
+
+    result.classList.add("show");
+}
+</script>
+
+</body>
+</html>
