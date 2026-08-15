@@ -141,9 +141,6 @@ button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 .features-title { font-size: 12px; color: #8f8fb0; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
 
 .feature-chip {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
     padding: 11px 14px;
     border-radius: 12px;
     background: rgba(255,255,255,0.04);
@@ -180,10 +177,8 @@ button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 <div class="orb orb3"></div>
 
 <div class="header">
-    <span class="icon">🎣</span><h1>TrustLens<h1>
-    
-    
-    <p>AI-POWERED &nbsp;·&nbsp; EXPLAINABLE &nbsp;·&nbsp; INSTANT RESULTS</p>
+    <span class="icon">🎣</span><h1>TrustLens</h1>
+    <p>SEE THROUGH EVERY LINK &nbsp;·&nbsp; EXPLAINABLE AI &nbsp;·&nbsp; FOR EVERYONE</p>
 </div>
 
 <div class="card">
@@ -282,7 +277,15 @@ function renderResult(data) {
     data.top_features.forEach(f => {
         const chip = document.createElement("div");
         chip.className = "feature-chip";
-        chip.innerHTML = `<span class="fname">${f.feature.replace(/_/g, " ")}</span><span class="fdir ${f.direction}">${f.direction}</span>`;
+        chip.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="fname">${f.feature.replace(/_/g, " ")}</span>
+                <span class="fdir ${f.direction}">${f.direction}</span>
+            </div>
+            <div style="margin-top:6px; font-size:12px; color:#a0a0c0; line-height:1.4;">
+                ${f.explanation}
+            </div>
+        `;
         featureList.appendChild(chip);
     });
 
